@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.1</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.2</span>
         </footer>
     </div>
 
@@ -1375,14 +1375,14 @@
 
         // v9.16.0: MAJOR SERIES. Long-running franchises whose entries are under-represented
         // by IGDB engagement. Each year, the best-ranked entry of each series below is
-        // peppered in from #15 downward, UNLESS it already ranks higher on its own:
+        // peppered in from #11 downward, UNLESS it already ranks higher on its own:
         //   - Only ONE entry per series per year is placed (the best-ranked one).
-        //   - A series entry already ranked in the top MAJOR_SERIES_FIRST_RANK - 1 (#14) is left
+        //   - A series entry already ranked in the top MAJOR_SERIES_FIRST_RANK - 1 (#10) is left
         //     where it is and does not use up a slot.
         //   - The remaining representatives, best natural rank first, take slots starting at
-        //     MAJOR_SERIES_FIRST_RANK (#15). The GAPS between slots follow the Fibonacci
+        //     MAJOR_SERIES_FIRST_RANK (#11). The GAPS between slots follow the Fibonacci
         //     sequence, starting from MAJOR_SERIES_GAP_SEED = [2, 3]: gaps 2, 3, 5, 8, 13, 21...
-        //     so the slots are #15, #17, #20, #25, #33, #46, #67, #101, ... Dense near the top
+        //     so the slots are #11, #13, #16, #21, #29, #42, #63, #97, ... (v9.16.2; was #15, #17, #20, #25, ...) Dense near the top
         //     and spreading out quickly, which keeps busy years from filling up. There is no
         //     fixed cap: a rep whose natural rank is already better than its slot is simply
         //     left alone, so the sequence limits itself.
@@ -1396,7 +1396,7 @@
         // split them if you want separate slots. Set MAJOR_SERIES_FLOOR_ENABLED to false to
         // switch the whole thing off.
         const MAJOR_SERIES_FLOOR_ENABLED = true;
-        const MAJOR_SERIES_FIRST_RANK = 15;
+        const MAJOR_SERIES_FIRST_RANK = 11; // v9.16.2: was 15
         const MAJOR_SERIES_GAP_SEED = [2, 3];
         // Slot rank for the i-th placed series (0-based): FIRST_RANK plus the first i Fibonacci
         // gaps.
