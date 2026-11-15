@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.15.1</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.1</span>
         </footer>
     </div>
 
@@ -1373,6 +1373,69 @@
             return true;
         }
 
+        // v9.16.0: MAJOR SERIES. Long-running franchises whose entries are under-represented
+        // by IGDB engagement. Each year, the best-ranked entry of each series below is
+        // peppered in from #15 downward, UNLESS it already ranks higher on its own:
+        //   - Only ONE entry per series per year is placed (the best-ranked one).
+        //   - A series entry already ranked in the top MAJOR_SERIES_FIRST_RANK - 1 (#14) is left
+        //     where it is and does not use up a slot.
+        //   - The remaining representatives, best natural rank first, take slots starting at
+        //     MAJOR_SERIES_FIRST_RANK (#15). The GAPS between slots follow the Fibonacci
+        //     sequence, starting from MAJOR_SERIES_GAP_SEED = [2, 3]: gaps 2, 3, 5, 8, 13, 21...
+        //     so the slots are #15, #17, #20, #25, #33, #46, #67, #101, ... Dense near the top
+        //     and spreading out quickly, which keeps busy years from filling up. There is no
+        //     fixed cap: a rep whose natural rank is already better than its slot is simply
+        //     left alone, so the sequence limits itself.
+        // The displayed score is that of the game directly above the slot. Runs after the
+        // Evercade/Polymega/pinned floors and BEFORE the Zeitgeist floor, so Zeitgeist slots
+        // (#10/#20/#25) stay exact and a series entry can end up a place or two lower than
+        // its slot. Series are matched on whole hyphen-separated pieces of the IGDB slug
+        // (so 'contra' matches 'contra-hard-corps' but not 'contract-killer', and 'ultima'
+        // does not match 'ultimate-...'). Dragon Quest and Dragon Warrior (the same franchise)
+        // and Metal Gear with Snake's Revenge are grouped, so they share one slot per year;
+        // split them if you want separate slots. Set MAJOR_SERIES_FLOOR_ENABLED to false to
+        // switch the whole thing off.
+        const MAJOR_SERIES_FLOOR_ENABLED = true;
+        const MAJOR_SERIES_FIRST_RANK = 15;
+        const MAJOR_SERIES_GAP_SEED = [2, 3];
+        // Slot rank for the i-th placed series (0-based): FIRST_RANK plus the first i Fibonacci
+        // gaps.
+        function majorSeriesSlotRank(i) {
+            let rank = MAJOR_SERIES_FIRST_RANK;
+            let [a, b] = MAJOR_SERIES_GAP_SEED;
+            for (let k = 0; k < i; k++) {
+                rank += a;
+                [a, b] = [b, a + b];
+            }
+            return rank;
+        }
+        const MAJOR_SERIES = [
+            { name: 'Final Fantasy',            slugs: ['final-fantasy'] },
+            { name: 'Dragon Quest / Warrior',   slugs: ['dragon-quest', 'dragon-warrior'] },
+            { name: 'Mega Man',                 slugs: ['mega-man'] },
+            { name: 'Castlevania',              slugs: ['castlevania'] },
+            { name: 'Bloodstained',             slugs: ['bloodstained'] },
+            { name: 'Resident Evil',            slugs: ['resident-evil'] },
+            { name: 'The Evil Within',          slugs: ['the-evil-within'] },
+            { name: 'Metal Gear',               slugs: ['metal-gear', 'snakes-revenge'] },
+            { name: 'Splatoon',                 slugs: ['splatoon'] },
+            { name: 'Xenoblade',                slugs: ['xenoblade'] },
+            { name: 'Xenosaga',                 slugs: ['xenosaga'] },
+            { name: 'Xenogears',                slugs: ['xenogears'] },
+            { name: 'Contra',                   slugs: ['contra'] },
+            { name: 'Ultima',                   slugs: ['ultima'] },
+            { name: 'Wizardry',                 slugs: ['wizardry'] }
+        ];
+        const MAJOR_SERIES_MATCHERS = MAJOR_SERIES.map(series => ({
+            name: series.name,
+            patterns: series.slugs.map(s => new RegExp('(^|-)' + s + '(-|$)'))
+        }));
+        function majorSeriesOf(game) {
+            if (!game.slug) return null;
+            const hit = MAJOR_SERIES_MATCHERS.find(series => series.patterns.some(p => p.test(game.slug)));
+            return hit ? hit.name : null;
+        }
+
         // v9.13.0: ZEITGEIST FLOOR. Call of Duty and Madden are the annual games that are
         // part of the gaming conversation every year regardless of how their IGDB scores
         // look, so each year's representative of each Mainstream series is guaranteed a
@@ -1749,6 +1812,32 @@
                 filtered.splice(slotIdx, 0, game);
                 console.info(`[pinned] ${pin.label}: ${game.name} #${currentIdx + 1} -> #${slotIdx + 1}`);
             });
+
+            // v9.16.0: major series peppering (see MAJOR_SERIES_FLOOR_ENABLED).
+            if (MAJOR_SERIES_FLOOR_ENABLED && filtered.length) {
+                const bestBySeries = new Map();
+                filtered.forEach(game => {
+                    const series = majorSeriesOf(game);
+                    if (series && !bestBySeries.has(series)) bestBySeries.set(series, game);
+                });
+                // `filtered` is in rank order, so the Map holds each series' best entry in rank
+                // order. Reps already in the top (FIRST_RANK - 1) stay and use no slot.
+                const reps = [...bestBySeries.values()]
+                    .filter(game => filtered.indexOf(game) >= MAJOR_SERIES_FIRST_RANK - 1);
+                const placed = [];
+                reps.forEach((game, i) => {
+                    const slotIdx = Math.min(majorSeriesSlotRank(i) - 1, filtered.length - 1);
+                    const currentIdx = filtered.indexOf(game);
+                    if (currentIdx <= slotIdx) return;
+                    filtered.splice(currentIdx, 1);
+                    game.hype_score = filtered[Math.max(slotIdx - 1, 0)].hype_score;
+                    filtered.splice(slotIdx, 0, game);
+                    placed.push(`${game.name} #${currentIdx + 1} -> #${slotIdx + 1}`);
+                });
+                if (bestBySeries.size) {
+                    console.info(`[major series] ${bestBySeries.size} series present, ${placed.length} placed${placed.length ? ': ' + placed.join('; ') : ''}`);
+                }
+            }
 
             // v9.13.0: Zeitgeist floor (see ZEITGEIST_FLOOR_ENABLED).
             if (ZEITGEIST_FLOOR_ENABLED && filtered.length) {
