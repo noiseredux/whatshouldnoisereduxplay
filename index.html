@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.5</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.6</span>
         </footer>
     </div>
 
@@ -1395,7 +1395,7 @@
         // split them if you want separate slots. Set MAJOR_SERIES_FLOOR_ENABLED to false to
         // switch the whole thing off.
         // v9.16.4: Fire Emblem added; Mega Man and Contra removed. v9.16.5: Ultima and Wizardry
-        // removed.
+        // removed. v9.16.6: Tales of (Namco) added.
         const MAJOR_SERIES_FLOOR_ENABLED = true;
         const MAJOR_SERIES_FIRST_RANK = 11; // v9.16.2: was 15
         const MAJOR_SERIES_GAP_SEED = [2, 3];
@@ -1423,6 +1423,13 @@
             { name: 'Xenoblade',                slugs: ['xenoblade'] },
             { name: 'Xenosaga',                 slugs: ['xenosaga'] },
             { name: 'Xenogears',                slugs: ['xenogears'] },
+            // v9.16.6: Tales of (Namco). `requires` keeps unrelated 'Tales of ...' games (e.g.
+            // Tales of Monkey Island, Tales of Kenzera: ZAU) out. These titles ALSO get the
+            // Namco PS1-series multiplier/phantom reviews (NAMCO_PS1_SERIES_SLUGS); the two
+            // mechanisms are independent: this one guarantees a slot from #11 down if the
+            // boosts alone leave the year's best Tales entry lower than that.
+            { name: 'Tales of',                 slugs: ['tales-of'],
+              requires: ['namco', 'bandai', 'wolf team'] },
             // v9.16.3: Halo and Metroid. These two use `requires`: the game must ALSO have a
             // publisher or developer containing one of the listed strings (case-insensitive),
             // because 'halo' and 'metroid' are ordinary words that can appear in unrelated
