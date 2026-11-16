@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.3</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.16.5</span>
         </footer>
     </div>
 
@@ -1390,11 +1390,12 @@
         // Evercade/Polymega/pinned floors and BEFORE the Zeitgeist floor, so Zeitgeist slots
         // (#10/#20/#25) stay exact and a series entry can end up a place or two lower than
         // its slot. Series are matched on whole hyphen-separated pieces of the IGDB slug
-        // (so 'contra' matches 'contra-hard-corps' but not 'contract-killer', and 'ultima'
-        // does not match 'ultimate-...'). Dragon Quest and Dragon Warrior (the same franchise)
+        // (so 'metroid' matches 'super-metroid' but not 'metroidvania-x'). Dragon Quest and Dragon Warrior (the same franchise)
         // and Metal Gear with Snake's Revenge are grouped, so they share one slot per year;
         // split them if you want separate slots. Set MAJOR_SERIES_FLOOR_ENABLED to false to
         // switch the whole thing off.
+        // v9.16.4: Fire Emblem added; Mega Man and Contra removed. v9.16.5: Ultima and Wizardry
+        // removed.
         const MAJOR_SERIES_FLOOR_ENABLED = true;
         const MAJOR_SERIES_FIRST_RANK = 11; // v9.16.2: was 15
         const MAJOR_SERIES_GAP_SEED = [2, 3];
@@ -1412,19 +1413,16 @@
         const MAJOR_SERIES = [
             { name: 'Final Fantasy',            slugs: ['final-fantasy'] },
             { name: 'Dragon Quest / Warrior',   slugs: ['dragon-quest', 'dragon-warrior'] },
-            { name: 'Mega Man',                 slugs: ['mega-man'] },
             { name: 'Castlevania',              slugs: ['castlevania'] },
             { name: 'Bloodstained',             slugs: ['bloodstained'] },
             { name: 'Resident Evil',            slugs: ['resident-evil'] },
             { name: 'The Evil Within',          slugs: ['the-evil-within'] },
             { name: 'Metal Gear',               slugs: ['metal-gear', 'snakes-revenge'] },
             { name: 'Splatoon',                 slugs: ['splatoon'] },
+            { name: 'Fire Emblem',              slugs: ['fire-emblem'] },
             { name: 'Xenoblade',                slugs: ['xenoblade'] },
             { name: 'Xenosaga',                 slugs: ['xenosaga'] },
             { name: 'Xenogears',                slugs: ['xenogears'] },
-            { name: 'Contra',                   slugs: ['contra'] },
-            { name: 'Ultima',                   slugs: ['ultima'] },
-            { name: 'Wizardry',                 slugs: ['wizardry'] },
             // v9.16.3: Halo and Metroid. These two use `requires`: the game must ALSO have a
             // publisher or developer containing one of the listed strings (case-insensitive),
             // because 'halo' and 'metroid' are ordinary words that can appear in unrelated
