@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 9.17.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.2.0</span>
         </footer>
     </div>
 
@@ -270,9 +270,10 @@
         // Set a number to cap how many Evercade titles per year are guaranteed instead.
         const EVERCADE_GUARANTEED_COUNT = Infinity;
         // v9.12.4: lowered to 5 (was 15, then 10) so lifted Evercade titles start higher.
-        // The FIRST lifted title is placed at rank TARGET+1 = #6; the rest follow every
+        // The FIRST lifted title is placed at rank TARGET+1; the rest follow every
         // EVERCADE_STAGGER_SPACING places below it.
-        const EVERCADE_TARGET_RANK = 5;
+        // v10.2.0: raised 5 -> 7, so the first Evercade slot moves from #6 to #8.
+        const EVERCADE_TARGET_RANK = 7;
         // v9.12.2: spacing between staggered Evercade titles. 3 = one Evercade game every
         // third place (two other games in between); 2 = alternating; 1 = no stagger at all
         // (back-to-back). With ~12 titles and the defaults they span roughly ranks 6-39.
@@ -286,15 +287,16 @@
         // Evercade, so it gets the same treatment through the same function
         // (liftPlatformTitles below): zero-engagement Polymega titles are admitted after
         // scoring and placed one per POLYMEGA_STAGGER_SPACING places, the first at rank
-        // POLYMEGA_TARGET_RANK + 1 = #8, the rest staggered below it. Engaged titles that score
+        // POLYMEGA_TARGET_RANK + 1 = #13, the rest staggered below it. Engaged titles that score
         // under the target are raised first. Runs right AFTER the Evercade floor (Evercade's
-        // first slot is #6) and BEFORE the Zeitgeist floor, so Polymega's #8 is exact and any
+        // first slot is #8) and BEFORE the Zeitgeist floor, so Polymega's #13 is exact and any
         // Evercade titles below it shift down one place. POLYMEGA_PLATFORM_ID is IGDB's
         // platform ID for Polymega. Set POLYMEGA_FLOOR_ENABLED to false to switch it off.
         const POLYMEGA_PLATFORM_ID = 509;
         const POLYMEGA_FLOOR_ENABLED = true;
         const POLYMEGA_GUARANTEED_COUNT = Infinity;
-        const POLYMEGA_TARGET_RANK = 7;
+        // v10.2.0: raised 7 -> 12, so the first Polymega slot moves from #8 to #13.
+        const POLYMEGA_TARGET_RANK = 12;
         const POLYMEGA_STAGGER_SPACING = 3;
         function isPolymegaTitle(game) {
             return !!(game.platforms && game.platforms.includes(POLYMEGA_PLATFORM_ID));
@@ -1332,6 +1334,105 @@
         // longer used. If PopScore is ever revisited, the removed logic is
         // preserved in version history rather than reconstructed from scratch.
 
+        // v10.0.0: CURATED LIST. A CSV hosted on GitHub lists Metacritic "must plays" (90+) and
+        // Video Game Award winners by IGDB game ID. Every game on it is credited with phantom
+        // USER reviews AND phantom CRITIC reviews (100 + 7: Metacritic requires 7 critic
+        // reviews before a game appears in its best-of lists). Critics are weighted like real
+        // critic reviews (x10 boosted / x20 unboosted), so 7 critics = 70-140 review units.
+        // Both are added to the review count BEFORE the x3 review weight and the whole
+        // boost chain (same mechanism as the Namco PS1-series phantom reviews), so the lift
+        // compounds with affiliation boosts the way Namco's does. Add a game = add a row to the
+        // CSV; the HTML never changes.
+        //   - Only the `id` column is required (header matched by name, any column order).
+        //   - Optional `phantom_reviews` (users) and `phantom_critics` columns override the
+        //     defaults for a single row; a blank cell uses the default.
+        //   - Duplicate ids are fine; the largest value in each field wins.
+        //   - Curated games still have to pass the normal platform allowlist / Steam gate and
+        //     the category blacklist; the CSV only boosts, it never admits.
+        //   - A curated game does NOT count as "boosted" for the critic-review weighting.
+        //   - If the CSV can't be fetched, the page logs a warning and scores without it.
+        const CURATED_CSV_URL = 'https://raw.githubusercontent.com/noiseredux/whatshouldnoisereduxplay/main/want-to-play.csv';
+        const CURATED_PHANTOM_USERS = 100;
+        const CURATED_PHANTOM_CRITICS = 7;
+        // v10.2.0: curated games ALSO get a final x2 on their score, applied LAST, after the
+        // review weighting, the whole affiliation boost chain and the Merit Badge. Flat: it is
+        // not raised to the era-phase exponent. Set to 1 to switch it off.
+        const CURATED_SCORE_MULTIPLIER = 2.0;
+        let curatedMap = new Map();   // IGDB game id -> { users, critics } phantom counts
+        let curatedPromise = null;
+
+        // Minimal RFC 4180 parser: handles quoted fields, commas and newlines inside quotes,
+        // doubled "" escapes, CRLF, and a UTF-8 BOM.
+        function parseCSV(text) {
+            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+            const rows = [];
+            let row = [], field = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i];
+                if (inQuotes) {
+                    if (c === '"') {
+                        if (text[i + 1] === '"') { field += '"'; i++; }
+                        else inQuotes = false;
+                    } else field += c;
+                } else if (c === '"') {
+                    inQuotes = true;
+                } else if (c === ',') {
+                    row.push(field); field = '';
+                } else if (c === '\n' || c === '\r') {
+                    if (c === '\r' && text[i + 1] === '\n') i++;
+                    row.push(field); field = '';
+                    rows.push(row); row = [];
+                } else field += c;
+            }
+            if (field !== '' || row.length) { row.push(field); rows.push(row); }
+            return rows.filter(r => r.some(cell => cell.trim() !== ''));
+        }
+
+        function buildCuratedMap(csvText) {
+            const rows = parseCSV(csvText);
+            if (!rows.length) return new Map();
+            const header = rows.shift().map(h => h.trim().toLowerCase());
+            const idCol = header.indexOf('id');
+            if (idCol < 0) throw new Error('CSV has no "id" column');
+            const usersCol = header.indexOf('phantom_reviews');
+            const criticsCol = header.indexOf('phantom_critics');
+            const readCount = (r, col, fallback) => {
+                const n = col >= 0 ? parseInt(r[col], 10) : NaN;
+                return Number.isFinite(n) && n >= 0 ? n : fallback;
+            };
+            const map = new Map();
+            rows.forEach(r => {
+                const id = parseInt(r[idCol], 10);
+                if (!Number.isFinite(id)) return;
+                const prev = map.get(id) || { users: 0, critics: 0 };
+                map.set(id, {
+                    users: Math.max(prev.users, readCount(r, usersCol, CURATED_PHANTOM_USERS)),
+                    critics: Math.max(prev.critics, readCount(r, criticsCol, CURATED_PHANTOM_CRITICS))
+                });
+            });
+            return map;
+        }
+
+        // Fetched once per page load and shared by every year change. A failed fetch is not
+        // cached, so the next year change retries it.
+        function loadCuratedList() {
+            if (!curatedPromise) {
+                curatedPromise = (async () => {
+                    try {
+                        const res = await fetch(CURATED_CSV_URL);
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        curatedMap = buildCuratedMap(await res.text());
+                        console.info(`[curated] ${curatedMap.size} games loaded from CSV`);
+                    } catch (e) {
+                        console.warn('[curated] CSV unavailable, scoring without it:', e.message);
+                        curatedMap = new Map();
+                        curatedPromise = null;
+                    }
+                })();
+            }
+            return curatedPromise;
+        }
+
         // IGDB Category Blacklist: 1=DLC, 2=Expansion, 3=Bundle, 4=Standalone Expansion, 5=Mod, 6=Episode, 7=Season
         const BLACKLISTED_CATEGORIES = [1, 2, 3, 4, 5, 6, 7];
 
@@ -1748,10 +1849,22 @@
                 if (isNamcoPs1Series(game)) {
                     reviewUnits += eraPhase.phantomReviews;
                 }
+                // v10.0.0: curated-list phantom reviews (see CURATED_CSV_URL).
+                const curated = curatedMap.get(game.id);
+                if (curated) {
+                    const curatedCriticUnits = probe.boosted
+                        ? CRITIC_REVIEW_EQUIVALENT
+                        : UNBOOSTED_CRITIC_REVIEW_EQUIVALENT;
+                    reviewUnits += curated.users + (curated.critics * curatedCriticUnits);
+                }
                 score = (reviewUnits * REVIEW_WEIGHT) + (game.follows || 0) + (game.hypes || 0);
                 score = applyAffiliationBoosts(game, score, eraPhase.strength, eraPhase.namcoSeriesMultiplier).score;
                 if ((game.aggregatedRating || 0) >= MERIT_BADGE_THRESHOLD) {
                     score = Math.round(score * MERIT_BADGE_MULTIPLIER);
+                }
+                // v10.2.0: curated-list score multiplier, applied after everything else.
+                if (curated) {
+                    score = Math.round(score * CURATED_SCORE_MULTIPLIER);
                 }
 
                 game.hype_score_raw = score;
@@ -1819,7 +1932,7 @@
             }
 
             // v9.15.0: Polymega visibility floor (see POLYMEGA_FLOOR_ENABLED). Applied after
-            // Evercade so its first slot (#8) is exact.
+            // Evercade so its first slot (#13) is exact.
             if (POLYMEGA_FLOOR_ENABLED) {
                 filtered = liftPlatformTitles(filtered, {
                     label: 'Polymega', isTitle: isPolymegaTitle, candidates: polymegaCandidates,
@@ -1934,7 +2047,10 @@
             const content = document.getElementById('content');
             content.innerHTML = '<div class="loading">Loading Index...</div>';
             try {
-                const response = await fetch(`${GOOGLE_SCRIPT_URL}?year=${year}&_cb=${Date.now()}`);
+                const [response] = await Promise.all([
+                    fetch(`${GOOGLE_SCRIPT_URL}?year=${year}&_cb=${Date.now()}`),
+                    loadCuratedList()
+                ]);
                 const data = await response.json();
                 displayGames(data.games || [], parseInt(year));
             } catch (e) {
