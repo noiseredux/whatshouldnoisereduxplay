@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.2.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.3.0</span>
         </footer>
     </div>
 
@@ -93,16 +93,14 @@
 
         // v9.10.1: added Intellivision (67, INT), Vectrex (70, VTX), Arcadia 2001
         // (473, 2001) and Evercade (309, EC). IDs per IGDB's platform table.
-        // v9.17.0: added everything else Polymega plays that was not already allowed, so the
-        // allowed list stays consistent with Polymega's compatibility: Sega Saturn (32, SAT),
-        // Neo Geo CD (136, NGCD), Atari 7800 (60, 7800), SG-1000 (84, SG1000) and PC Engine
-        // SuperGrafx (128, SGX). Rationale: Saturn is the PS1's rival and Sega CD's successor
-        // (and Sony-owned Psygnosis published for it); Neo Geo CD has a Sony-built drive
-        // (top-loader); the 7800 follows the already-allowed 2600; SG-1000 is the Master System's
-        // predecessor. The separate IGDB platform "SG-1000 II" (id 92) is NOT included.
-        // v9.15.0: added Polymega (509, PM). Zero-engagement like Evercade; see POLYMEGA_*.
-        const ALLOWED_PLATFORMS = [75, 14, 39, 18, 99, 19, 58, 4, 21, 5, 41, 130, 508, 33, 22, 24, 20, 37, 27, 53, 59, 68, 117, 78, 57, 123, 87, 7, 8, 9, 48, 167, 165, 38, 46, 51, 77, 121, 306, 86, 150, 29, 30, 64, 35, 3, 67, 70, 473, 309, 509, 32, 136, 60, 84, 128];
-        const PLATFORM_NAMES = { 75: 'A2', 14: 'Mac', 39: 'iOS', 18: 'NES', 99: 'FC', 19: 'SNES', 58: 'SFC', 4: 'N64', 21: 'GC', 5: 'Wii', 41: 'WiiU', 130: 'NS', 508: 'NS2', 33: 'GB', 22: 'GBC', 24: 'GBA', 20: 'DS', 37: '3DS', 27: 'MSX', 53: 'MSX2', 59: '2600', 68: 'CV', 117: 'CDi', 78: 'SCD', 57: 'WS', 123: 'WSC', 87: 'VB', 7: 'PS1', 8: 'PS2', 9: 'PS3', 48: 'PS4', 167: 'PS5', 165: 'PSVR', 38: 'PSP', 46: 'PSV', 51: 'FDS', 77: 'X1', 121: 'X68k', 306: 'SV', 86: 'TG16', 150: 'TGCD', 29: 'SG', 30: '32X', 64: 'SMS', 35: 'GG', 3: 'LNX', 67: 'INT', 70: 'VTX', 473: '2001', 309: 'EC', 509: 'PM', 32: 'SAT', 136: 'NGCD', 60: '7800', 84: 'SG1000', 128: 'SGX', 6: 'STM' };
+        // v9.17.0 added the platforms Polymega plays: Sega Saturn, Neo Geo CD, Atari 7800,
+        // SG-1000 (84, SG1000) and PC Engine SuperGrafx (128, SGX). The separate IGDB platform
+        // "SG-1000 II" (id 92) is NOT included.
+        // v10.3.0: REMOVED Polymega (509), Sega Saturn (32), Neo Geo CD (136) and Atari 7800
+        // (60) from the allowlist, along with the Polymega placement floor. SG-1000 and
+        // SuperGrafx stay.
+        const ALLOWED_PLATFORMS = [75, 14, 39, 18, 99, 19, 58, 4, 21, 5, 41, 130, 508, 33, 22, 24, 20, 37, 27, 53, 59, 68, 117, 78, 57, 123, 87, 7, 8, 9, 48, 167, 165, 38, 46, 51, 77, 121, 306, 86, 150, 29, 30, 64, 35, 3, 67, 70, 473, 309, 84, 128];
+        const PLATFORM_NAMES = { 75: 'A2', 14: 'Mac', 39: 'iOS', 18: 'NES', 99: 'FC', 19: 'SNES', 58: 'SFC', 4: 'N64', 21: 'GC', 5: 'Wii', 41: 'WiiU', 130: 'NS', 508: 'NS2', 33: 'GB', 22: 'GBC', 24: 'GBA', 20: 'DS', 37: '3DS', 27: 'MSX', 53: 'MSX2', 59: '2600', 68: 'CV', 117: 'CDi', 78: 'SCD', 57: 'WS', 123: 'WSC', 87: 'VB', 7: 'PS1', 8: 'PS2', 9: 'PS3', 48: 'PS4', 167: 'PS5', 165: 'PSVR', 38: 'PSP', 46: 'PSV', 51: 'FDS', 77: 'X1', 121: 'X68k', 306: 'SV', 86: 'TG16', 150: 'TGCD', 29: 'SG', 30: '32X', 64: 'SMS', 35: 'GG', 3: 'LNX', 67: 'INT', 70: 'VTX', 473: '2001', 309: 'EC', 84: 'SG1000', 128: 'SGX', 6: 'STM' };
 
         // --- Scoring constants ---
         const GENRE_SPORT_ID = 14;
@@ -282,28 +280,8 @@
             return !!(game.platforms && game.platforms.includes(EVERCADE_PLATFORM_ID));
         }
 
-        // v9.15.0: POLYMEGA visibility floor. Polymega's IGDB entries are "Polymega Collection
-        // Vol. N" releases (from late 2024) with no ratings, the same zero-engagement problem as
-        // Evercade, so it gets the same treatment through the same function
-        // (liftPlatformTitles below): zero-engagement Polymega titles are admitted after
-        // scoring and placed one per POLYMEGA_STAGGER_SPACING places, the first at rank
-        // POLYMEGA_TARGET_RANK + 1 = #13, the rest staggered below it. Engaged titles that score
-        // under the target are raised first. Runs right AFTER the Evercade floor (Evercade's
-        // first slot is #8) and BEFORE the Zeitgeist floor, so Polymega's #13 is exact and any
-        // Evercade titles below it shift down one place. POLYMEGA_PLATFORM_ID is IGDB's
-        // platform ID for Polymega. Set POLYMEGA_FLOOR_ENABLED to false to switch it off.
-        const POLYMEGA_PLATFORM_ID = 509;
-        const POLYMEGA_FLOOR_ENABLED = true;
-        const POLYMEGA_GUARANTEED_COUNT = Infinity;
-        // v10.2.0: raised 7 -> 12, so the first Polymega slot moves from #8 to #13.
-        const POLYMEGA_TARGET_RANK = 12;
-        const POLYMEGA_STAGGER_SPACING = 3;
-        function isPolymegaTitle(game) {
-            return !!(game.platforms && game.platforms.includes(POLYMEGA_PLATFORM_ID));
-        }
-
-        // v9.15.0: the Evercade lift, extracted so Evercade and Polymega share one set of
-        // rules (the Evercade behavior is unchanged). `list` must already be sorted by score;
+        // v9.15.0: the Evercade lift, extracted so the same lift logic can be reused
+        // (the Evercade behavior is unchanged). `list` must already be sorted by score;
         // returns the new list. opts: label, isTitle, candidates (zero-engagement titles set
         // aside before the raw > 0 filter), targetRank, spacing, guaranteedCount.
         function liftPlatformTitles(list, opts) {
@@ -1456,7 +1434,7 @@
         // or above `rank` in the year it was released, using the same move-up logic as the
         // other floors: a pinned game already ranked at or above its slot is left where it
         // is; otherwise it is moved to the slot and shows the score of the game directly
-        // above it. Runs after the Evercade/Polymega floors and BEFORE the Zeitgeist floor,
+        // above it. Runs after the Evercade floor and BEFORE the Zeitgeist floor,
         // so the Zeitgeist slots (#10/#20/#25) stay exact and a pinned game can end up a
         // place or two below its rank when a Zeitgeist title is inserted above it.
         // A pin matches a game when ALL of its fields match: id (IGDB game ID), slug
@@ -1495,7 +1473,7 @@
         //     fixed cap: a rep whose natural rank is already better than its slot is simply
         //     left alone, so the sequence limits itself.
         // The displayed score is that of the game directly above the slot. Runs after the
-        // Evercade/Polymega/pinned floors and BEFORE the Zeitgeist floor, so Zeitgeist slots
+        // Evercade/pinned floors and BEFORE the Zeitgeist floor, so Zeitgeist slots
         // (#10/#20/#25) stay exact and a series entry can end up a place or two lower than
         // its slot. Series are matched on whole hyphen-separated pieces of the IGDB slug
         // (so 'metroid' matches 'super-metroid' but not 'metroidvania-x'). Dragon Quest and Dragon Warrior (the same franchise)
@@ -1878,10 +1856,6 @@
             const evercadeCandidates = EVERCADE_FLOOR_ENABLED
                 ? filtered.filter(game => game.hype_score_raw <= 0 && isEvercadeTitle(game))
                 : [];
-            // v9.15.0: same for zero-engagement Polymega games.
-            const polymegaCandidates = POLYMEGA_FLOOR_ENABLED
-                ? filtered.filter(game => game.hype_score_raw <= 0 && isPolymegaTitle(game))
-                : [];
 
             filtered = filtered.filter(game => game.hype_score_raw > 0);
 
@@ -1928,16 +1902,6 @@
                     label: 'Evercade', isTitle: isEvercadeTitle, candidates: evercadeCandidates,
                     targetRank: EVERCADE_TARGET_RANK, spacing: EVERCADE_STAGGER_SPACING,
                     guaranteedCount: EVERCADE_GUARANTEED_COUNT
-                });
-            }
-
-            // v9.15.0: Polymega visibility floor (see POLYMEGA_FLOOR_ENABLED). Applied after
-            // Evercade so its first slot (#13) is exact.
-            if (POLYMEGA_FLOOR_ENABLED) {
-                filtered = liftPlatformTitles(filtered, {
-                    label: 'Polymega', isTitle: isPolymegaTitle, candidates: polymegaCandidates,
-                    targetRank: POLYMEGA_TARGET_RANK, spacing: POLYMEGA_STAGGER_SPACING,
-                    guaranteedCount: POLYMEGA_GUARANTEED_COUNT
                 });
             }
 
