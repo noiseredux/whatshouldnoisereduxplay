@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.5.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.6.0</span>
         </footer>
     </div>
 
@@ -1428,6 +1428,23 @@
             return curatedPromise;
         }
 
+        // v10.6.0: PSYGNOSIS PHANTOM REVIEWS. Psygnosis-family titles (Atari ST/Amiga era through
+        // Wipeout, Destruction Derby, Colony Wars) are starved of IGDB engagement: obscure
+        // 1988-89 releases have a base of 0 (a multiplier can't help, so the raw > 0 filter drops
+        // them), and even Lemmings (1991) and Wipeout 3 (1999) land far below their cultural
+        // weight. Same mechanism as the Namco PS1-series phantom reviews: added to the review
+        // count BEFORE the x3 weight and the whole boost chain, in EVERY year. Matched on
+        // publisher OR developer. 'psyclapse' was Psygnosis' budget label, and 'studio liverpool'
+        // is Psygnosis renamed (2001), tracked forward like Rockstar North/DMA Design. Stacks
+        // with the Namco and curated-CSV phantoms if a game qualifies for more than one. Set to
+        // 0 to disable.
+        const PSYGNOSIS_COMPANIES = ['psygnosis', 'psyclapse', 'studio liverpool'];
+        const PSYGNOSIS_PHANTOM_REVIEWS = 150;
+        function isPsygnosisTitle(game) {
+            const names = [...(game.publishers || []), ...(game.developers || [])];
+            return names.some(c => PSYGNOSIS_COMPANIES.some(p => String(c).toLowerCase().includes(p)));
+        }
+
         // IGDB Category Blacklist: 1=DLC, 2=Expansion, 3=Bundle, 4=Standalone Expansion, 5=Mod, 6=Episode, 7=Season
         const BLACKLISTED_CATEGORIES = [1, 2, 3, 4, 5, 6, 7];
 
@@ -1855,6 +1872,10 @@
                 // v9.13.6: phantom reviews for Namco PS1-series titles (see constant).
                 if (isNamcoPs1Series(game)) {
                     reviewUnits += eraPhase.phantomReviews;
+                }
+                // v10.6.0: Psygnosis-family phantom reviews (see PSYGNOSIS_PHANTOM_REVIEWS).
+                if (isPsygnosisTitle(game)) {
+                    reviewUnits += PSYGNOSIS_PHANTOM_REVIEWS;
                 }
                 // v10.0.0: curated-list phantom reviews (see CURATED_CSV_URL).
                 const curated = curatedMap.get(game.id);
