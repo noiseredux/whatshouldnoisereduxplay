@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.4.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.5.0</span>
         </footer>
     </div>
 
@@ -99,8 +99,13 @@
         // v10.3.0: REMOVED Polymega (509), Sega Saturn (32), Neo Geo CD (136) and Atari 7800
         // (60) from the allowlist, along with the Polymega placement floor. SG-1000 and
         // SuperGrafx stay.
-        const ALLOWED_PLATFORMS = [75, 14, 39, 18, 99, 19, 58, 4, 21, 5, 41, 130, 508, 33, 22, 24, 20, 37, 27, 53, 59, 68, 117, 78, 57, 123, 87, 7, 8, 9, 48, 167, 165, 38, 46, 51, 77, 121, 306, 86, 150, 29, 30, 64, 35, 3, 67, 70, 473, 309, 84, 128];
-        const PLATFORM_NAMES = { 75: 'A2', 14: 'Mac', 39: 'iOS', 18: 'NES', 99: 'FC', 19: 'SNES', 58: 'SFC', 4: 'N64', 21: 'GC', 5: 'Wii', 41: 'WiiU', 130: 'NS', 508: 'NS2', 33: 'GB', 22: 'GBC', 24: 'GBA', 20: 'DS', 37: '3DS', 27: 'MSX', 53: 'MSX2', 59: '2600', 68: 'CV', 117: 'CDi', 78: 'SCD', 57: 'WS', 123: 'WSC', 87: 'VB', 7: 'PS1', 8: 'PS2', 9: 'PS3', 48: 'PS4', 167: 'PS5', 165: 'PSVR', 38: 'PSP', 46: 'PSV', 51: 'FDS', 77: 'X1', 121: 'X68k', 306: 'SV', 86: 'TG16', 150: 'TGCD', 29: 'SG', 30: '32X', 64: 'SMS', 35: 'GG', 3: 'LNX', 67: 'INT', 70: 'VTX', 473: '2001', 309: 'EC', 84: 'SG1000', 128: 'SGX', 6: 'STM' };
+        // v10.5.0: ADDED Atari ST/STE (63, AST). Threads: Namco owned Atari Games 1985-87, the
+        // ST's launch era, and Atari Games published for the ST; Psygnosis got its start on the
+        // ST (and Amiga) before becoming Sony's first first-party studio; and Sony's PS2
+        // design patent references Atari's unreleased Falcon030 "Microbox" prototype (the
+        // Falcon is part of the ST family). See SONY_AFFILIATED_* for Atari Games/Tengen.
+        const ALLOWED_PLATFORMS = [75, 14, 39, 18, 99, 19, 58, 4, 21, 5, 41, 130, 508, 33, 22, 24, 20, 37, 27, 53, 59, 68, 117, 78, 57, 123, 87, 7, 8, 9, 48, 167, 165, 38, 46, 51, 77, 121, 306, 86, 150, 29, 30, 64, 35, 3, 67, 70, 473, 309, 84, 128, 63];
+        const PLATFORM_NAMES = { 75: 'A2', 14: 'Mac', 39: 'iOS', 18: 'NES', 99: 'FC', 19: 'SNES', 58: 'SFC', 4: 'N64', 21: 'GC', 5: 'Wii', 41: 'WiiU', 130: 'NS', 508: 'NS2', 33: 'GB', 22: 'GBC', 24: 'GBA', 20: 'DS', 37: '3DS', 27: 'MSX', 53: 'MSX2', 59: '2600', 68: 'CV', 117: 'CDi', 78: 'SCD', 57: 'WS', 123: 'WSC', 87: 'VB', 7: 'PS1', 8: 'PS2', 9: 'PS3', 48: 'PS4', 167: 'PS5', 165: 'PSVR', 38: 'PSP', 46: 'PSV', 51: 'FDS', 77: 'X1', 121: 'X68k', 306: 'SV', 86: 'TG16', 150: 'TGCD', 29: 'SG', 30: '32X', 64: 'SMS', 35: 'GG', 3: 'LNX', 67: 'INT', 70: 'VTX', 473: '2001', 309: 'EC', 84: 'SG1000', 128: 'SGX', 63: 'AST', 6: 'STM' };
 
         // --- Scoring constants ---
         const GENRE_SPORT_ID = 14;
@@ -512,6 +517,12 @@
             'cbs electronics',
             'cbs software',
             'psygnosis',
+            // v10.5.0: Psyclapse (Psygnosis' budget label, so the same company under another
+            // name) and Atari Games / Tengen (Namco owned Atari Games 1985-87; Tengen was
+            // Atari Games' home-console publishing arm). Full-catalog treatment as elsewhere.
+            'psyclapse',
+            'atari games',
+            'tengen',
             'studio liverpool',
             'guerrilla games',
             'naughty dog',
@@ -840,6 +851,12 @@
             'cbs electronics',
             'cbs software',
             'psygnosis',
+            // v10.5.0: Psyclapse (Psygnosis' budget label, so the same company under another
+            // name) and Atari Games / Tengen (Namco owned Atari Games 1985-87; Tengen was
+            // Atari Games' home-console publishing arm). Full-catalog treatment as elsewhere.
+            'psyclapse',
+            'atari games',
+            'tengen',
             'studio liverpool',
             'guerrilla games',
             'naughty dog',
