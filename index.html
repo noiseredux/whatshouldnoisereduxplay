@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.6.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.7.0</span>
         </footer>
     </div>
 
@@ -295,10 +295,19 @@
             const targetScore = list[targetIdx].hype_score;
             const alreadyUp = list.slice(0, targetIdx + 1).filter(opts.isTitle).length;
             const needed = Math.max(0, opts.guaranteedCount - alreadyUp);
-            const weakEngaged = list.filter(game => opts.isTitle(game) && game.hype_score < targetScore);
+            const releaseKey = game => (game.releaseDate > 0 ? game.releaseDate : 0);
+            // v10.7.0: engaged titles are ordered by engagement first (raw score, so even a single
+            // hype counts and any real difference in engagement wins), then critic score, then
+            // NEWEST release date, then name. Date only breaks EXACT ties, e.g. three titles with
+            // 1 hype each: the newest goes first. (Before, ties fell back on the order IGDB
+            // happened to return the games in.)
+            const weakEngaged = list.filter(game => opts.isTitle(game) && game.hype_score < targetScore)
+                .sort((a, b) => ((b.hype_score_raw || 0) - (a.hype_score_raw || 0))
+                    || ((b.aggregatedRating || 0) - (a.aggregatedRating || 0))
+                    || (releaseKey(b) - releaseKey(a))
+                    || String(a.name || '').localeCompare(String(b.name || '')));
             // Zero-engagement titles: critic score (when one exists), then NEWEST release
             // date first (undated last), then name as a last-resort tie-break.
-            const releaseKey = game => (game.releaseDate > 0 ? game.releaseDate : 0);
             const zeroEngagement = [...opts.candidates]
                 .sort((a, b) => ((b.aggregatedRating || 0) - (a.aggregatedRating || 0))
                     || (releaseKey(b) - releaseKey(a))
