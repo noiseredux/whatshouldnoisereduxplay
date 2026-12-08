@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.9.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.10.0</span>
         </footer>
     </div>
 
@@ -1492,7 +1492,16 @@
             { label: 'P.T. (Kojima Productions, 2014)',
               names: ['P.T.', 'P.T. (Playable Teaser)', 'Silent Hills P.T.'],
               developer: 'kojima productions',
-              rank: 15 }
+              rank: 15 },
+            // v10.10.0: EverQuest (1999). Sony Online Entertainment's flagship MMO, a landmark of
+            // the Sony lineage. IGDB has only 29 ratings and no follows or hypes for it (MMO
+            // players rarely rate on IGDB), so even with the Sony boost it scored roughly 630
+            // raw and ranked #83 of its year. Matched on IGDB id 282 AND slug, so nothing else
+            // can match.
+            { label: 'EverQuest (Verant / Sony Online Entertainment, 1999)',
+              id: 282,
+              slug: 'everquest',
+              rank: 20 }
         ];
         function normalizePinName(name) {
             return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
