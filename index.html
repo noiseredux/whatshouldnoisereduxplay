@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.8.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.9.0</span>
         </footer>
     </div>
 
@@ -1576,13 +1576,24 @@
             // anything else named 'Starlink' is never matched.
             { name: 'Star Fox',                 slugs: ['star-fox'] },
             { name: 'Starlink',                 slugs: ['starlink'],
-              requiresPublisher: ['ubisoft'] }
+              requiresPublisher: ['ubisoft'] },
+            // v10.9.0: Apple first-party. Games PUBLISHED by Apple itself are rare (Through the
+            // Looking Glass, 1984) and sit at the center of the Apple lineage this project is
+            // built around, yet their IGDB engagement is tiny: Through the Looking Glass ranked
+            // dead last of 73 in 1984 despite already receiving the Apple boost, which multiplies
+            // a near-zero base. No slugs: ANY game whose publisher is Apple matches, and each
+            // year the best-ranked one is placed from #11 down like any other series. Uses
+            // `publisherIs` (publisher name equals the string or starts with it as a whole
+            // word), so 'Pineapple ...' or 'Big Apple ...' never match.
+            { name: 'Apple First-Party',        slugs: [],
+              publisherIs: ['apple'] }
         ];
         const MAJOR_SERIES_MATCHERS = MAJOR_SERIES.map(series => ({
             name: series.name,
             patterns: series.slugs.map(s => new RegExp('(^|-)' + s + '(-|$)')),
             requires: series.requires || null,
-            requiresPublisher: series.requiresPublisher || null
+            requiresPublisher: series.requiresPublisher || null,
+            publisherIs: series.publisherIs || null
         }));
         function hasCompany(game, needles) {
             const companies = [...(game.publishers || []), ...(game.developers || [])]
@@ -1593,10 +1604,17 @@
             const publishers = (game.publishers || []).map(c => String(c).toLowerCase());
             return needles.some(n => publishers.some(c => c.includes(n)));
         }
+        // v10.9.0: a publisher name equals `n` or starts with it as a whole word
+        // ('apple', 'apple inc.', 'apple computer'; not 'pineapple' or 'big apple').
+        function hasPublisherIs(game, needles) {
+            const publishers = (game.publishers || []).map(c => String(c).toLowerCase().trim());
+            return needles.some(n => publishers.some(c => c === n || c.startsWith(n + ' ') || c.startsWith(n + ',') || c.startsWith(n + '.')));
+        }
         function majorSeriesOf(game) {
             if (!game.slug) return null;
             const hit = MAJOR_SERIES_MATCHERS.find(series =>
-                series.patterns.some(p => p.test(game.slug))
+                (series.patterns.length === 0 || series.patterns.some(p => p.test(game.slug)))
+                && (!series.publisherIs || hasPublisherIs(game, series.publisherIs))
                 && (!series.requires || hasCompany(game, series.requires))
                 && (!series.requiresPublisher || hasPublisher(game, series.requiresPublisher)));
             return hit ? hit.name : null;
