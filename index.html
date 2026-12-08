@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.10.1</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.11.0</span>
         </footer>
     </div>
 
@@ -168,7 +168,8 @@
         // PlatinumGames etc. Gentle multiplier since these are mainstream studios with
         // strong organic IGDB engagement — this is a philosophical statement rather than
         // a structural data correction.
-        const PILLAR_PUBLISHERS = ['square', 'enix', 'capcom', 'konami'];
+        // v10.11.0: SNK added as a fifth Pillar (see the SNK block below for the full rationale).
+        const PILLAR_PUBLISHERS = ['square', 'enix', 'capcom', 'konami', 'snk', 'playmore'];
         const PILLAR_MULTIPLIER = 1.5;
 
         // v7.0.4: Nintendo franchise IP boost for sanctioned non-Nintendo-published titles.
@@ -1458,6 +1459,25 @@
             return names.some(c => PSYGNOSIS_COMPANIES.some(p => String(c).toLowerCase().includes(p)));
         }
 
+        // v10.11.0: SNK. A pillar of the fighting-game and arcade era alongside Capcom and
+        // Konami, and tied into all three lineages: Nintendo, Sony and Namco have each
+        // published SNK console ports at different points in their histories. SNK is added to
+        // PILLAR_PUBLISHERS (the 1.5x tier, era-exponent applied) AND gets phantom reviews here.
+        // The multiplier alone can't fix SNK's placement: its games are mostly arcade and Neo Geo
+        // releases with tiny IGDB engagement (annual King of Fighters entries were ranking in the
+        // 100s), and a multiplier scales whatever base a game has. Same mechanism and reasoning
+        // as the Psygnosis phantom reviews: added to the review count BEFORE the x3 weight and
+        // the boost chain, in every year, matched on publisher OR developer. 'playmore' covers
+        // Playmore / SNK Playmore (the company's 2001-2016 name). Stacks with the other phantom
+        // sources. Set to 0 to disable. Keep SUPPLEMENT_COMPANY_NAMES in Code.gs in sync so the
+        // games get past the backend's 500-game cutoff.
+        const SNK_COMPANIES = ['snk', 'playmore'];
+        const SNK_PHANTOM_REVIEWS = 150;
+        function isSnkTitle(game) {
+            const names = [...(game.publishers || []), ...(game.developers || [])];
+            return names.some(c => SNK_COMPANIES.some(p => String(c).toLowerCase().includes(p)));
+        }
+
         // IGDB Category Blacklist: 1=DLC, 2=Expansion, 3=Bundle, 4=Standalone Expansion, 5=Mod, 6=Episode, 7=Season
         const BLACKLISTED_CATEGORIES = [1, 2, 3, 4, 5, 6, 7];
 
@@ -1588,6 +1608,10 @@
             { name: 'Star Fox',                 slugs: ['star-fox'] },
             { name: 'Starlink',                 slugs: ['starlink'],
               requiresPublisher: ['ubisoft'] },
+            // v10.11.0: The King of Fighters. SNK's annual flagship; each year's best entry gets a
+            // slot like any other series. `requires` keeps unrelated games out.
+            { name: 'The King of Fighters',     slugs: ['king-of-fighters', 'kof'],
+              requires: ['snk', 'playmore'] },
             // v10.9.0: Apple first-party. Games PUBLISHED by Apple itself are rare (Through the
             // Looking Glass, 1984) and sit at the center of the Apple lineage this project is
             // built around, yet their IGDB engagement is tiny: Through the Looking Glass ranked
@@ -1918,6 +1942,10 @@
                 // v10.6.0: Psygnosis-family phantom reviews (see PSYGNOSIS_PHANTOM_REVIEWS).
                 if (isPsygnosisTitle(game)) {
                     reviewUnits += PSYGNOSIS_PHANTOM_REVIEWS;
+                }
+                // v10.11.0: SNK phantom reviews (see SNK_PHANTOM_REVIEWS).
+                if (isSnkTitle(game)) {
+                    reviewUnits += SNK_PHANTOM_REVIEWS;
                 }
                 // v10.0.0: curated-list phantom reviews (see CURATED_CSV_URL).
                 const curated = curatedMap.get(game.id);
