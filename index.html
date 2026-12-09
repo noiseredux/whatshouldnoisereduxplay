@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.12.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.13.0</span>
         </footer>
     </div>
 
@@ -1166,6 +1166,23 @@
         const SEGA_DEVELOPERS = ['sega', 'atlus'];
         const SEGA_MULTIPLIER = 3.5;
 
+        // v10.13.0: Midway gets its own standalone tier, same shape as Sega/Namco: a deep partner
+        // that was never owned by Nintendo or Sony, but central to the arcade-to-console story.
+        // Anchor case: NBA Jam (1993) ranked #88. IGDB credits only Midway (plus regional
+        // publishers) on the main entry, NOT Acclaim, which actually published the SNES and
+        // Genesis ports (and nearly all of Midway's home ports from about 1990 to 1996: Mortal
+        // Kombat, Smash TV, ...). So the Acclaim boost on the Nintendo list never fired and only
+        // the sports multiplier applied. The lineage threads: Nintendo published Midway-developed
+        // games (the Cruis'n series on N64), Midway had a major PS1 catalog, and Midway bought
+        // Atari Games in 1996 (Atari Games is on the Sony list). Full-catalog treatment as
+        // elsewhere. Matched on publisher OR developer ('midway' covers Midway Games, Midway
+        // Amusement Games, Midway Home Entertainment, Bally Midway, Midway Studios ...).
+        // Multiplier is an untested starting value, equal to SEGA_MULTIPLIER; tune against
+        // NBA Jam, Mortal Kombat, Smash TV, Cruis'n and similar anchor cases.
+        const MIDWAY_PUBLISHERS = ['midway'];
+        const MIDWAY_DEVELOPERS = ['midway'];
+        const MIDWAY_MULTIPLIER = 3.5;
+
         // v9.5.0: Valve gets its own standalone tier, same shape as Sega/Namco.
         // Rationale: Linux was added to the allowlist in v9.3.0 for its PS2 Linux
         // Kit / PS3 OtherOS lineage, but Linux itself has no "defining" developers
@@ -1763,6 +1780,17 @@
             return publisherMatch || developerMatch;
         }
 
+        // v10.13.0: Midway check, same shape as isSegaTitle. See MIDWAY_PUBLISHERS above.
+        function isMidwayTitle(game) {
+            const publisherMatch = game.publishers && game.publishers.some(pub =>
+                MIDWAY_PUBLISHERS.some(m => pub.toLowerCase().includes(m))
+            );
+            const developerMatch = game.developers && game.developers.some(dev =>
+                MIDWAY_DEVELOPERS.some(m => dev.toLowerCase().includes(m))
+            );
+            return publisherMatch || developerMatch;
+        }
+
         // v9.5.0: Valve/partner check, same shape as isSegaTitle — standalone
         // tier, never folded into the Sony/Nintendo affiliated lists. See
         // rationale on VALVE_PUBLISHERS above.
@@ -1917,6 +1945,9 @@
             }
             if (isSegaTitle(game)) {
                 boost(SEGA_MULTIPLIER);
+            }
+            if (isMidwayTitle(game)) {
+                boost(MIDWAY_MULTIPLIER);
             }
             if (isValveTitle(game)) {
                 boost(VALVE_MULTIPLIER);
