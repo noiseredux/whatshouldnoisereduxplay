@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.11.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.12.0</span>
         </footer>
     </div>
 
@@ -1442,6 +1442,50 @@
             return curatedPromise;
         }
 
+        // v10.12.0: GAME OF THE YEAR LIST. gotys.csv (same folder as the curated CSV, `id` column
+        // = IGDB game ID) lists The Game Awards' Game of the Year winners. Every game on it is
+        // placed at #1 in the year it was released, and ALL other data is ignored: it bypasses
+        // the platform allowlist, the category and ID blacklists, the zero-engagement filter and
+        // every score. Add a winner = add a row to the CSV. The year is simply the year IGDB
+        // files the game under (its first release date); there is no year column. If the file
+        // can't be fetched the page logs a warning and ranks without it.
+        const GOTY_CSV_URL = 'https://raw.githubusercontent.com/noiseredux/whatshouldnoisereduxplay/main/gotys.csv';
+        let gotySet = new Set();
+        let gotyPromise = null;
+
+        function buildIdSet(csvText) {
+            const rows = parseCSV(csvText);
+            if (!rows.length) return new Set();
+            const header = rows.shift().map(h => h.trim().toLowerCase());
+            const idCol = header.indexOf('id');
+            if (idCol < 0) throw new Error('CSV has no "id" column');
+            const ids = new Set();
+            rows.forEach(r => {
+                const id = parseInt(r[idCol], 10);
+                if (Number.isFinite(id)) ids.add(id);
+            });
+            return ids;
+        }
+
+        // Fetched once per page load; a failed fetch is not cached, so the next year change retries.
+        function loadGotyList() {
+            if (!gotyPromise) {
+                gotyPromise = (async () => {
+                    try {
+                        const res = await fetch(GOTY_CSV_URL);
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        gotySet = buildIdSet(await res.text());
+                        console.info(`[goty] ${gotySet.size} winners loaded from CSV`);
+                    } catch (e) {
+                        console.warn('[goty] CSV unavailable, ranking without it:', e.message);
+                        gotySet = new Set();
+                        gotyPromise = null;
+                    }
+                })();
+            }
+            return gotyPromise;
+        }
+
         // v10.6.0: PSYGNOSIS PHANTOM REVIEWS. Psygnosis-family titles (Atari ST/Amiga era through
         // Wipeout, Destruction Derby, Colony Wars) are starved of IGDB engagement: obscure
         // 1988-89 releases have a base of 0 (a multiplier can't help, so the raw > 0 filter drops
@@ -1902,6 +1946,14 @@
         function displayGames(gamesList, year) {
             const content = document.getElementById('content');
 
+            // v10.12.0: GOTY winners are set aside before anything else (see GOTY_CSV_URL). They
+            // skip every filter and score, and are put back at #1 after the normal ranking.
+            const gotyGames = gamesList.filter(game => gotySet.has(game.id));
+            if (gotyGames.length) {
+                const gotyIds = new Set(gotyGames.map(game => game.id));
+                gamesList = gamesList.filter(game => !gotyIds.has(game.id));
+            }
+
             const idHits = gamesList.filter(game => BLACKLISTED_GAME_IDS.has(game.id));
             if (idHits.length) {
                 console.info(`[id blacklist] excluded ${idHits.length}: ${idHits.map(g => `${g.name} (${g.id})`).join('; ')}`);
@@ -1980,7 +2032,7 @@
             filtered = filtered.filter(game => game.hype_score_raw > 0);
 
 
-            if (!filtered.length) {
+            if (!filtered.length && !gotyGames.length) {
                 content.innerHTML = '<div class="loading">No records found for this year.</div>';
                 return;
             }
@@ -2007,6 +2059,16 @@
             });
 
             filtered.sort((a, b) => b.hype_score - a.hype_score);
+
+            // v10.12.0: Game of the Year winners take #1, BEFORE the placement floors below, so
+            // every floor slot (#8, #10, #11, ...) stays the true final rank. Each shows the score
+            // of the best normal game, so displayed scores keep reading in non-increasing order.
+            if (gotyGames.length) {
+                const topScore = filtered.length ? filtered[0].hype_score : 100;
+                gotyGames.forEach(game => { game.hype_score = topScore; });
+                filtered = [...gotyGames, ...filtered];
+                console.info(`[goty] #1: ${gotyGames.map(g => g.name).join('; ')}`);
+            }
 
             // v9.12.0: Evercade visibility floor (see EVERCADE_FLOOR_ENABLED).
             // v9.12.1: applies to EVERCADE titles that score below the target, whether or not
@@ -2133,7 +2195,8 @@
             try {
                 const [response] = await Promise.all([
                     fetch(`${GOOGLE_SCRIPT_URL}?year=${year}&_cb=${Date.now()}`),
-                    loadCuratedList()
+                    loadCuratedList(),
+                    loadGotyList()
                 ]);
                 const data = await response.json();
                 displayGames(data.games || [], parseInt(year));
