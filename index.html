@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.13.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.14.0</span>
         </footer>
     </div>
 
@@ -1584,7 +1584,25 @@
             { label: 'EverQuest (Verant / Sony Online Entertainment, 1999)',
               id: 282,
               slug: 'everquest',
-              rank: 8 }
+              rank: 8 },
+            // v10.14.0: NBA Jam (1993) and NBA Jam Tournament Edition (1994). Even after the Midway
+            // tier (v10.13.0) NBA Jam only reached #40, and a bigger multiplier can't fix it: its
+            // IGDB critic rating (69) is low relative to its year, the final score is 0.75 x hype
+            // percentile + 0.25 x critic percentile, and hype percentile already sits near its
+            // 100 cap, so its best possible score is roughly 83-84 (about #22-25). The arcade
+            // original is widely cited as Midway's biggest hit (over a billion dollars in
+            // quarters); the Acclaim-published SNES/Genesis ports were among 1994's best sellers;
+            // Tournament Edition reached SNES, Genesis, 32X and PS1. Ranks stay at or below #9
+            // for 1993 so the Zeitgeist (#10) and Major Series (#11+) floors can't push the pin
+            // down; the 1994 pin sits lower and may drift a place or two as series slots are
+            // inserted above it.
+            { label: 'NBA Jam (Midway, 1993)',
+              id: 8995,
+              slug: 'nba-jam--1',
+              rank: 9 },
+            { label: 'NBA Jam Tournament Edition (Midway, 1994)',
+              slug: 'nba-jam-tournament-edition',
+              rank: 12 }
         ];
         function normalizePinName(name) {
             return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
