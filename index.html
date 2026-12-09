@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.15.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.16.0</span>
         </footer>
     </div>
 
@@ -1166,6 +1166,26 @@
         const SEGA_DEVELOPERS = ['sega', 'atlus'];
         const SEGA_MULTIPLIER = 3.5;
 
+        // v10.16.0: SONIC SERIES. The face of the 16-bit era alongside Mario, but it only receives
+        // the Sega tier (3.5x, kept just under Sony's rate because Sega was a rival platform
+        // holder), while an SNES-era Nintendo-affiliated game gets 8.25x. Sonic 3 (1994) ranked #27.
+        // Sonic games get an extra x2.0 STACKED on the Sega tier (about 7x combined, between Sony's
+        // 3.75x and Nintendo's 8.25x), raised to the era exponent like every other boost. This is a
+        // series boost, not a change to SEGA_MULTIPLIER, which would lift every Sega and Atlus game
+        // in every year (Persona, Metaphor, ... were calibrated against 2020 and 2024 anchors).
+        // A title counts as Sonic when its IGDB slug contains `sonic` as a whole hyphen-separated
+        // piece AND Sega or Sonic Team is a publisher or developer. That excludes unrelated games
+        // such as Taito's Sonic Blast Man and Video System's Sonic Wings, and fan games. The
+        // Mario & Sonic Olympics games match (Sega publishes them) and also keep their Nintendo IP
+        // boost. Untested starting value: tune against Sonic 2 (1992), Sonic CD (1993), Sonic 3 and
+        // Sonic & Knuckles (1994). A Major Series slot (see MAJOR_SERIES) backs it up in later years.
+        const SONIC_SLUG = /(^|-)sonic(-|$)/;
+        const SONIC_COMPANIES = ['sega', 'sonic team'];
+        const SONIC_SERIES_MULTIPLIER = 2.0;
+        function isSonicTitle(game) {
+            return !!game.slug && SONIC_SLUG.test(game.slug) && hasCompany(game, SONIC_COMPANIES);
+        }
+
         // v10.13.0: Midway gets its own standalone tier, same shape as Sega/Namco: a deep partner
         // that was never owned by Nintendo or Sony, but central to the arcade-to-console story.
         // Anchor case: NBA Jam (1993) ranked #88. IGDB credits only Midway (plus regional
@@ -1629,6 +1649,15 @@
             // near 87 (about #6), so it is pinned to the year's top three behind Super Mario Kart
             // and Sonic the Hedgehog 2. `year` stops the name from matching later games called
             // Street Fighter II (e.g. the 1995 Game Boy version).
+            // v10.16.0: Mortal Kombat II (1994). Ranked #8, one place BELOW Rise of the Robots, whose
+            // CD-i platform multiplier (60x, about 200x at the 1994 era exponent) carries it to #7.
+            // MK II's home release (September 1994, "Mortal Kombat Friday") was one of the biggest
+            // launches of the 16-bit era. Pinned at #7 so it clears Rise of the Robots without
+            // displacing Donkey Kong Country above it. Matched on the IGDB slug.
+            { label: 'Mortal Kombat II (Midway, 1994)',
+              slug: 'mortal-kombat-ii',
+              year: 1994,
+              rank: 7 },
             { label: 'Street Fighter II (Capcom, SNES, 1992)',
               names: ['Street Fighter II'],
               year: 1992,
@@ -1717,6 +1746,10 @@
             { name: 'Star Fox',                 slugs: ['star-fox'] },
             { name: 'Starlink',                 slugs: ['starlink'],
               requiresPublisher: ['ubisoft'] },
+            // v10.16.0: Sonic. A backstop slot for the best Sonic entry each year (the series boost
+            // above does the main work); same matching as isSonicTitle.
+            { name: 'Sonic',                   slugs: ['sonic'],
+              requires: ['sega', 'sonic team'] },
             // v10.15.0: Street Fighter. Best entry each year gets a slot like any other series;
             // `requires` (Capcom) keeps fan games out. See isStreetFighterTitle.
             { name: 'Street Fighter',          slugs: ['street-fighter'],
@@ -1997,6 +2030,9 @@
             }
             if (isSegaTitle(game)) {
                 boost(SEGA_MULTIPLIER);
+            }
+            if (isSonicTitle(game)) {
+                boost(SONIC_SERIES_MULTIPLIER);
             }
             if (isMidwayTitle(game)) {
                 boost(MIDWAY_MULTIPLIER);
