@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.14.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.15.0</span>
         </footer>
     </div>
 
@@ -1539,6 +1539,26 @@
             return names.some(c => SNK_COMPANIES.some(p => String(c).toLowerCase().includes(p)));
         }
 
+        // v10.15.0: STREET FIGHTER. Capcom is already a Pillar, but Street Fighter II (1992) scored 44
+        // and ranked #168: its IGDB base is tiny for one of the biggest games of the 90s, and a
+        // multiplier scales whatever base a game has. So every Street Fighter title gets phantom
+        // reviews (same mechanism as the Psygnosis/SNK ones: added before the x3 weight and the boost
+        // chain, every year) and a Major Series slot for each year's best entry (see MAJOR_SERIES).
+        // A title counts as Street Fighter when its IGDB slug contains `street-fighter` as whole
+        // hyphen-separated pieces (so 'super-street-fighter-ii-turbo' and 'street-fighter-alpha-2'
+        // match) AND Capcom is a publisher or developer, which keeps fan games and unrelated
+        // titles out. Slugs come from IGDB titles, so this is the practical form of "has Street
+        // Fighter in its title". Set the phantom count to 0 to disable. The family rule can't, on
+        // its own, put SF2 near the top of 1992 (an unrated game's best score is about 87), so
+        // that game is also pinned (see PINNED_GAMES).
+        const STREET_FIGHTER_SLUG = /(^|-)street-fighter(-|$)/;
+        const STREET_FIGHTER_COMPANIES = ['capcom'];
+        const STREET_FIGHTER_PHANTOM_REVIEWS = 150;
+        function isStreetFighterTitle(game) {
+            return !!game.slug && STREET_FIGHTER_SLUG.test(game.slug)
+                && hasCompany(game, STREET_FIGHTER_COMPANIES);
+        }
+
         // IGDB Category Blacklist: 1=DLC, 2=Expansion, 3=Bundle, 4=Standalone Expansion, 5=Mod, 6=Episode, 7=Season
         const BLACKLISTED_CATEGORIES = [1, 2, 3, 4, 5, 6, 7];
 
@@ -1602,7 +1622,17 @@
               rank: 9 },
             { label: 'NBA Jam Tournament Edition (Midway, 1994)',
               slug: 'nba-jam-tournament-edition',
-              rank: 12 }
+              rank: 12 },
+            // v10.15.0: Street Fighter II (1992), the SNES port, one of the defining games of the
+            // 16-bit era and a Nintendo-lineage landmark. It scored 44 (#168) in 1992 on a tiny
+            // IGDB base; even with the Street Fighter phantom reviews an unrated game tops out
+            // near 87 (about #6), so it is pinned to the year's top three behind Super Mario Kart
+            // and Sonic the Hedgehog 2. `year` stops the name from matching later games called
+            // Street Fighter II (e.g. the 1995 Game Boy version).
+            { label: 'Street Fighter II (Capcom, SNES, 1992)',
+              names: ['Street Fighter II'],
+              year: 1992,
+              rank: 3 }
         ];
         function normalizePinName(name) {
             return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1687,6 +1717,10 @@
             { name: 'Star Fox',                 slugs: ['star-fox'] },
             { name: 'Starlink',                 slugs: ['starlink'],
               requiresPublisher: ['ubisoft'] },
+            // v10.15.0: Street Fighter. Best entry each year gets a slot like any other series;
+            // `requires` (Capcom) keeps fan games out. See isStreetFighterTitle.
+            { name: 'Street Fighter',          slugs: ['street-fighter'],
+              requires: ['capcom'] },
             // v10.11.0: The King of Fighters. SNK's annual flagship; each year's best entry gets a
             // slot like any other series. `requires` keeps unrelated games out.
             { name: 'The King of Fighters',     slugs: ['king-of-fighters', 'kof'],
@@ -2044,6 +2078,10 @@
                 if (isPsygnosisTitle(game)) {
                     reviewUnits += PSYGNOSIS_PHANTOM_REVIEWS;
                 }
+                // v10.15.0: Street Fighter phantom reviews (see STREET_FIGHTER_PHANTOM_REVIEWS).
+                if (isStreetFighterTitle(game)) {
+                    reviewUnits += STREET_FIGHTER_PHANTOM_REVIEWS;
+                }
                 // v10.11.0: SNK phantom reviews (see SNK_PHANTOM_REVIEWS).
                 if (isSnkTitle(game)) {
                     reviewUnits += SNK_PHANTOM_REVIEWS;
@@ -2138,6 +2176,8 @@
 
             // v9.15.1: pinned games (see PINNED_GAMES).
             PINNED_GAMES.forEach(pin => {
+                // v10.15.0: optional `year` restricts a pin to one year's list.
+                if (pin.year !== undefined && pin.year !== year) return;
                 const game = filtered.find(g => pinMatchesGame(pin, g));
                 if (!game) return;
                 const slotIdx = Math.min(pin.rank - 1, filtered.length - 1);
