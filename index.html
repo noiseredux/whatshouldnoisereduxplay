@@ -169,13 +169,7 @@
         // strong organic IGDB engagement — this is a philosophical statement rather than
         // a structural data correction.
         // v10.11.0: SNK added as a fifth Pillar (see the SNK block below for the full rationale).
-        // v11.0.0: CD Projekt (CD Projekt RED) and GOG added as a sixth Pillar. Not a Linux
-        // argument like Valve's (CDPR's own games have no official Linux builds); the case is
-        // DRM-free distribution, game preservation (GOG Classics / Preservation Program) and
-        // CDPR's standing as a defining modern RPG studio (Witcher 3, Cyberpunk 2077). Gentle
-        // 1.5x like the rest of the tier; an experiment, to be judged against real data.
-        // 'gog.com' (not bare 'gog') so the substring match can't catch unrelated companies.
-        const PILLAR_PUBLISHERS = ['square', 'enix', 'capcom', 'konami', 'snk', 'playmore', 'cd projekt', 'gog.com'];
+        const PILLAR_PUBLISHERS = ['square', 'enix', 'capcom', 'konami', 'snk', 'playmore'];
         const PILLAR_MULTIPLIER = 1.5;
 
         // v7.0.4: Nintendo franchise IP boost for sanctioned non-Nintendo-published titles.
@@ -1580,6 +1574,21 @@
         // its own, put SF2 near the top of 1992 (an unrated game's best score is about 87), so
         // that game is also pinned (see PINNED_GAMES).
         const STREET_FIGHTER_SLUG = /(^|-)street-fighter(-|$)/;
+        // v11.0.0: CD PROJEKT / GOG gets its own standalone tier at Valve's rate (3.75).
+        // First tried as a Pillar (1.5x), but 1.5x was effectively a wash: any boost flips a
+        // game to the boosted critic weighting (x10 per critic review instead of x20), and a
+        // critic-heavy game like Cyberpunk 2077 loses about as much there as the 1.5x adds.
+        // Rationale is not Linux (CDPR's own games have no official Linux builds) but
+        // DRM-free distribution, preservation (GOG Classics) and CDPR's standing as a
+        // defining modern RPG studio. 'gog.com' (not bare 'gog') so the substring match can't
+        // catch unrelated companies. If old years look off, 'gog.com' is the first entry to drop.
+        const CDPR_COMPANIES = ['cd projekt', 'gog.com'];
+        const CDPR_MULTIPLIER = 3.75;
+        function isCdprTitle(game) {
+            const match = list => list && list.some(name =>
+                CDPR_COMPANIES.some(c => name.toLowerCase().includes(c)));
+            return match(game.publishers) || match(game.developers);
+        }
         const STREET_FIGHTER_COMPANIES = ['capcom'];
         const STREET_FIGHTER_PHANTOM_REVIEWS = 150;
         function isStreetFighterTitle(game) {
@@ -2048,6 +2057,9 @@
             if (isValveTitle(game)) {
                 boost(VALVE_MULTIPLIER);
             }
+            if (isCdprTitle(game)) {
+                boost(CDPR_MULTIPLIER);
+            }
             if (isPillarTitle(game)) {
                 boost(PILLAR_MULTIPLIER);
             }
@@ -2101,6 +2113,9 @@
             // v9.14.0: era phase for the selected year (see ERA_PHASES).
             const eraPhase = eraPhaseForYear(year);
             console.info(`[era phase] ${year}: ${eraPhase.name}, boost strength ${eraPhase.strength}, phantom reviews ${eraPhase.phantomReviews}, Namco series x${eraPhase.namcoSeriesMultiplier}`);
+            // v11.0.0: diagnostic, so it's visible in the console whether the CDPR tier fired.
+            const cdprHits = filtered.filter(isCdprTitle);
+            if (cdprHits.length) console.info(`[cdpr] ${cdprHits.length} matched: ${cdprHits.map(g => g.name).join('; ')}`);
             filtered.forEach(game => {
                 let score;
 
