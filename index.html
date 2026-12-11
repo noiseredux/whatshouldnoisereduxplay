@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 10.16.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.0.0</span>
         </footer>
     </div>
 
@@ -169,7 +169,13 @@
         // strong organic IGDB engagement — this is a philosophical statement rather than
         // a structural data correction.
         // v10.11.0: SNK added as a fifth Pillar (see the SNK block below for the full rationale).
-        const PILLAR_PUBLISHERS = ['square', 'enix', 'capcom', 'konami', 'snk', 'playmore'];
+        // v11.0.0: CD Projekt (CD Projekt RED) and GOG added as a sixth Pillar. Not a Linux
+        // argument like Valve's (CDPR's own games have no official Linux builds); the case is
+        // DRM-free distribution, game preservation (GOG Classics / Preservation Program) and
+        // CDPR's standing as a defining modern RPG studio (Witcher 3, Cyberpunk 2077). Gentle
+        // 1.5x like the rest of the tier; an experiment, to be judged against real data.
+        // 'gog.com' (not bare 'gog') so the substring match can't catch unrelated companies.
+        const PILLAR_PUBLISHERS = ['square', 'enix', 'capcom', 'konami', 'snk', 'playmore', 'cd projekt', 'gog.com'];
         const PILLAR_MULTIPLIER = 1.5;
 
         // v7.0.4: Nintendo franchise IP boost for sanctioned non-Nintendo-published titles.
@@ -1393,8 +1399,10 @@
         //   - Optional `phantom_reviews` (users) and `phantom_critics` columns override the
         //     defaults for a single row; a blank cell uses the default.
         //   - Duplicate ids are fine; the largest value in each field wins.
-        //   - Curated games still have to pass the normal platform allowlist / Steam gate and
-        //     the category blacklist; the CSV only boosts, it never admits.
+        //   - Curated games still have to pass the normal platform allowlist / Steam gate, and
+        //     the ID blacklist. v11.0.0: they now BYPASS the category blacklist, so an expansion
+        //     or DLC on the CSV (e.g. Cyberpunk 2077: Phantom Liberty) is admitted and ranked in
+        //     its own release year. Everything else in the category blacklist stays filtered.
         //   - A curated game does NOT count as "boosted" for the critic-review weighting.
         //   - If the CSV can't be fetched, the page logs a warning and scores without it.
         const CURATED_CSV_URL = 'https://raw.githubusercontent.com/noiseredux/whatshouldnoisereduxplay/main/want-to-play.csv';
@@ -2079,7 +2087,10 @@
             }
             let filtered = gamesList.filter(game => {
                 const isCorrectPlatform = game.platforms.some(id => ALLOWED_PLATFORMS.includes(id)) || isConfirmedSteamTitle(game);
-                const isBlacklistedCategory = game.category && BLACKLISTED_CATEGORIES.includes(game.category);
+                // v11.0.0: curated-CSV games bypass the category blacklist (expansions/DLC the
+                // list vouches for are admitted). The platform allowlist above still applies.
+                const isBlacklistedCategory = game.category && BLACKLISTED_CATEGORIES.includes(game.category)
+                    && !curatedMap.has(game.id);
                 return isCorrectPlatform && !isBlacklistedCategory && !isBlacklistedEvercadeHardware(game) && !BLACKLISTED_GAME_IDS.has(game.id);
             });
 
