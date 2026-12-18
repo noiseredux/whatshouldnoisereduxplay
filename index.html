@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.1.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.0</span>
         </footer>
     </div>
 
@@ -1557,6 +1557,100 @@
             return gotyPromise;
         }
 
+        // v11.2.0 TEST: SONY HISTORY LIST. sonyhistory.csv (same folder, `id` column) lists Sony
+        // Imagesoft's SNES / Sega CD releases (the road to the PS1) and the 1994-95 Sony-published
+        // PS1 games (the Japan and US launch years). Every game on it is (a) always fetched by the
+        // backend (v5.10.0), (b) exempt from the category blacklist and the zero-engagement
+        // filter, and (c) credited with phantom USER reviews so it is visible instead of buried.
+        // It still has to pass the normal platform allowlist / Steam gate and the ID blacklist.
+        // 100 phantom users, no phantom critics, no x2: the same user figure as the curated list
+        // but a smaller lift overall (curated adds 7 critics and doubles the final score), because
+        // these are historically important, not necessarily acclaimed. Above the early-Namco
+        // blanket (30), below the famous-franchise phantoms (150-200). Optional `phantom_reviews`
+        // column overrides it per row. Counts as neither "boosted" nor curated.
+        const SONY_HISTORY_CSV_URL = 'https://raw.githubusercontent.com/noiseredux/whatshouldnoisereduxplay/main/sonyhistory.csv';
+        const SONY_HISTORY_PHANTOM_REVIEWS = 100;
+        let sonyHistoryMap = new Map();   // IGDB game id -> phantom user reviews
+        let sonyHistoryPromise = null;
+
+        function buildSonyHistoryMap(csvText) {
+            const rows = parseCSV(csvText);
+            if (!rows.length) return new Map();
+            const header = rows.shift().map(h => h.trim().toLowerCase());
+            const idCol = header.indexOf('id');
+            if (idCol < 0) throw new Error('CSV has no "id" column');
+            const usersCol = header.indexOf('phantom_reviews');
+            const map = new Map();
+            rows.forEach(r => {
+                const id = parseInt(r[idCol], 10);
+                if (!Number.isFinite(id)) return;
+                const n = usersCol >= 0 ? parseInt(r[usersCol], 10) : NaN;
+                const users = Number.isFinite(n) && n >= 0 ? n : SONY_HISTORY_PHANTOM_REVIEWS;
+                map.set(id, Math.max(map.get(id) || 0, users));
+            });
+            return map;
+        }
+        function loadSonyHistoryList() {
+            if (!sonyHistoryPromise) {
+                sonyHistoryPromise = (async () => {
+                    try {
+                        const res = await fetch(SONY_HISTORY_CSV_URL);
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        sonyHistoryMap = buildSonyHistoryMap(await res.text());
+                        console.info(`[sony history] ${sonyHistoryMap.size} games loaded from CSV`);
+                    } catch (e) {
+                        console.warn('[sony history] CSV unavailable, scoring without it:', e.message);
+                        sonyHistoryMap = new Map();
+                        sonyHistoryPromise = null;
+                    }
+                })();
+            }
+            return sonyHistoryPromise;
+        }
+
+        // v11.2.0 TEST: UNAPPRECIATED COMPANIES. Publishers/developers whose output is often
+        // scoffed at now, so their IGDB engagement is far below their place in the story: LJN
+        // (licensed 8/16-bit tie-ins) and Digital Eclipse (the classic-compilation and
+        // restoration specialists). Every title with one of them as publisher or developer gets
+        // flat phantom USER reviews, in every era. No multiplier: a multiplier on a near-zero base
+        // does nothing, and the phantom reviews still compound with any other boost the game has.
+        // Matched on whole words ('ljn' never matches inside another name). Keep in sync with the
+        // backend's SUPPLEMENT_COMPANY_NAMES (v5.10.0) so their low-engagement catalogs arrive.
+        const UNAPPRECIATED_COMPANIES = ['ljn', 'digital eclipse'];
+        const UNAPPRECIATED_PHANTOM_REVIEWS = 40;
+        function hasCompanyWord(game, needles) {
+            const companies = [...(game.publishers || []), ...(game.developers || [])]
+                .map(c => String(c).toLowerCase());
+            return needles.some(n => {
+                const re = new RegExp('(^|[^a-z0-9])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)');
+                return companies.some(c => re.test(c));
+            });
+        }
+        function isUnappreciatedTitle(game) {
+            return hasCompanyWord(game, UNAPPRECIATED_COMPANIES);
+        }
+
+        // v11.2.0 TEST: EARLY KOJIMA. Hideo Kojima's work BEFORE Kojima Productions (Konami era):
+        // Penguin Adventure (1986), Snatcher (1988), Policenauts (1994). All sit far below where
+        // they belong on IGDB engagement. Matched on whole slug pieces or exact name, and gated
+        // on Konami as publisher/developer so unrelated games with those names never match.
+        // Flat phantom USER reviews, same size as the famous-franchise phantoms. They already get
+        // Konami's Pillar boost; the phantoms lift the base. (Metal Gear 1-2 are covered by the
+        // Metal Gear Major Series entry.) For a guaranteed rank instead, add a PINNED_GAMES entry.
+        const KOJIMA_EARLY_TITLES = [
+            { slug: 'penguin-adventure', names: ['Penguin Adventure'] },
+            { slug: 'snatcher',          names: ['Snatcher'] },
+            { slug: 'policenauts',       names: ['Policenauts'] }
+        ];
+        const KOJIMA_EARLY_PHANTOM_REVIEWS = 150;
+        function isKojimaEarlyTitle(game) {
+            if (!hasCompany(game, ['konami'])) return false;
+            const name = normalizePinName(game.name);
+            return KOJIMA_EARLY_TITLES.some(t =>
+                (game.slug && new RegExp('(^|-)' + t.slug + '(-|$)').test(game.slug)) ||
+                t.names.some(n => normalizePinName(n) === name));
+        }
+
         // v10.6.0: PSYGNOSIS PHANTOM REVIEWS. Psygnosis-family titles (Atari ST/Amiga era through
         // Wipeout, Destruction Derby, Colony Wars) are starved of IGDB engagement: obscure
         // 1988-89 releases have a base of 0 (a multiplier can't help, so the raw > 0 filter drops
@@ -1712,7 +1806,16 @@
             { label: 'Street Fighter II (Capcom, SNES, 1992)',
               names: ['Street Fighter II'],
               year: 1992,
-              rank: 3 }
+              rank: 3 },
+            // v11.2.0 TEST: Metal Gear Survive (2018). Panned and ignored as the first Metal Gear
+            // made without Kojima (after his break with Konami), which makes it a pivotal piece of
+            // the landscape for the year. Pinned to land inside the top 25: rank 18, because the
+            // Major Series and Zeitgeist floors insert a few titles above a pin (see EverQuest),
+            // so 18 should settle around #20-22.
+            { label: 'Metal Gear Survive (Konami, 2018)',
+              names: ['Metal Gear Survive'],
+              year: 2018,
+              rank: 18 }
         ];
         function normalizePinName(name) {
             return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1771,6 +1874,11 @@
             { name: 'Resident Evil',            slugs: ['resident-evil'] },
             { name: 'The Evil Within',          slugs: ['the-evil-within'] },
             { name: 'Metal Gear',               slugs: ['metal-gear', 'snakes-revenge'] },
+            // v11.2.0 TEST: Silent Hill. `requires` (Konami) keeps fan games and unrelated
+            // 'silent hill' slugs out; covers Bloober's SH2 remake and Silent Hill f, which are
+            // Konami-published. (P.T. is slugged 'p-t' and is handled by its own pin.)
+            { name: 'Silent Hill',              slugs: ['silent-hill'],
+              requires: ['konami'] },
             { name: 'Splatoon',                 slugs: ['splatoon'] },
             { name: 'Fire Emblem',              slugs: ['fire-emblem'] },
             { name: 'Xenoblade',                slugs: ['xenoblade'] },
@@ -2152,7 +2260,7 @@
                 // v11.0.0: curated-CSV games bypass the category blacklist (expansions/DLC the
                 // list vouches for are admitted). The platform allowlist above still applies.
                 const isBlacklistedCategory = game.category && BLACKLISTED_CATEGORIES.includes(game.category)
-                    && !curatedMap.has(game.id);
+                    && !curatedMap.has(game.id) && !sonyHistoryMap.has(game.id);
                 return isCorrectPlatform && !isBlacklistedCategory && !isBlacklistedEvercadeHardware(game) && !BLACKLISTED_GAME_IDS.has(game.id);
             });
 
@@ -2206,6 +2314,16 @@
                 // v10.11.0: SNK phantom reviews (see SNK_PHANTOM_REVIEWS).
                 if (isSnkTitle(game)) {
                     reviewUnits += SNK_PHANTOM_REVIEWS;
+                }
+                // v11.2.0 TEST: Sony history, unappreciated companies, early Kojima phantoms.
+                if (sonyHistoryMap.has(game.id)) {
+                    reviewUnits += sonyHistoryMap.get(game.id);
+                }
+                if (isUnappreciatedTitle(game)) {
+                    reviewUnits += UNAPPRECIATED_PHANTOM_REVIEWS;
+                }
+                if (isKojimaEarlyTitle(game)) {
+                    reviewUnits += KOJIMA_EARLY_PHANTOM_REVIEWS;
                 }
                 // v10.0.0: curated-list phantom reviews (see CURATED_CSV_URL).
                 const curated = curatedMap.get(game.id);
@@ -2419,7 +2537,8 @@
                 const [response] = await Promise.all([
                     fetch(`${GOOGLE_SCRIPT_URL}?year=${year}&_cb=${Date.now()}`),
                     loadCuratedList(),
-                    loadGotyList()
+                    loadGotyList(),
+                    loadSonyHistoryList()
                 ]);
                 const data = await response.json();
                 displayGames(data.games || [], parseInt(year));
