@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.1</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.2</span>
         </footer>
     </div>
 
@@ -1896,6 +1896,11 @@
             // Konami-published. (P.T. is slugged 'p-t' and is handled by its own pin.)
             { name: 'Silent Hill',              slugs: ['silent-hill'],
               requires: ['konami'] },
+            // v11.2.2 TEST: Teenage Mutant Ninja Turtles. No `requires`: the series moved across
+            // Konami, Ubisoft, Activision, Dotemu/Tribute and others. 'ninja-turtles' also catches
+            // every 'teenage-mutant-ninja-turtles-...' slug; 'hero-turtles' is the PAL-era
+            // "Teenage Mutant Hero Turtles" naming; 'tmnt' covers the abbreviated titles.
+            { name: 'Teenage Mutant Ninja Turtles', slugs: ['ninja-turtles', 'hero-turtles', 'tmnt'] },
             { name: 'Splatoon',                 slugs: ['splatoon'] },
             { name: 'Fire Emblem',              slugs: ['fire-emblem'] },
             { name: 'Xenoblade',                slugs: ['xenoblade'] },
