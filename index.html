@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.0</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.1</span>
         </footer>
     </div>
 
@@ -1815,7 +1815,24 @@
             { label: 'Metal Gear Survive (Konami, 2018)',
               names: ['Metal Gear Survive'],
               year: 2018,
-              rank: 18 }
+              rank: 18 },
+            // v11.2.1 TEST: early Kojima pins. Phantom reviews alone could not lift these: an unrated
+            // game gets the neutral 50th-percentile critic score, so its ceiling is about 87 and it
+            // only gets near that by out-scoring almost the whole year on raw engagement, which
+            // 150 phantom reviews can't do against Sony/Nintendo/Sega-boosted giants (Policenauts
+            // sat at #106 of 1994). Matched on exact name only (no year/developer, so an IGDB
+            // date or company quirk can't make the pin miss); the name is unique to the Konami
+            // game. Ranks sit at #15 and below so the Zeitgeist (#10) and Major Series (#11+)
+            // floors may nudge them a place or two lower.
+            { label: 'Snatcher (Konami, Kojima, 1988)',
+              names: ['Snatcher'],
+              rank: 15 },
+            { label: 'Penguin Adventure (Konami, Kojima, 1986)',
+              names: ['Penguin Adventure'],
+              rank: 20 },
+            { label: 'Policenauts (Konami, Kojima, 1994)',
+              names: ['Policenauts'],
+              rank: 25 }
         ];
         function normalizePinName(name) {
             return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
