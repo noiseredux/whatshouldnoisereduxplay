@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.3</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.4</span>
         </footer>
     </div>
 
@@ -1836,7 +1836,27 @@
               rank: 20 },
             { label: 'Policenauts (Konami, Kojima, 1994)',
               names: ['Policenauts'],
-              rank: 25 }
+              rank: 25 },
+            // v11.2.4 TEST: the Nintendo-licensed Philips CD-i games (1993-94): infamous, but a
+            // real and strange chapter of Nintendo history (the Sony/Philips CD-ROM deal that
+            // fell through). Goal: inside the top 12 of their years. Two per year, so one pin
+            // sits at #9 and the other at #10: the Zeitgeist floor inserts at #10 and the Major
+            // Series floor at #11+, so a pin at #9 is exact and a pin at #10 can drift down to
+            // at most #12. (Both #10 pins are the later-listed game of their year; pins are
+            // applied in array order, so a #9 pin is never displaced by the #10 one.) Exact-name
+            // matches only, no year, so an IGDB date quirk can't make a pin miss.
+            { label: 'Link: The Faces of Evil (Philips CD-i, 1993)',
+              names: ['Link: The Faces of Evil', 'The Faces of Evil'],
+              rank: 9 },
+            { label: 'Zelda: The Wand of Gamelon (Philips CD-i, 1993)',
+              names: ['Zelda: The Wand of Gamelon', 'The Wand of Gamelon'],
+              rank: 10 },
+            { label: 'Hotel Mario (Philips CD-i, 1994)',
+              names: ['Hotel Mario'],
+              rank: 9 },
+            { label: "Zelda's Adventure (Philips CD-i, 1994-95)",
+              names: ["Zelda's Adventure"],
+              rank: 10 }
         ];
         function normalizePinName(name) {
             return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
