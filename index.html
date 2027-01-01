@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.2</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.3</span>
         </footer>
     </div>
 
@@ -1727,9 +1727,13 @@
 
         const DEBUG_GAME_NAME = 'cyberpunk'; // v11.0.0: '' turns the [debug] console line off
 
+        // v11.2.3: the newest year is the current calendar year (was hardcoded to 2026), so the
+        // dropdown and the launch page roll over to each new year on their own.
+        const CURRENT_YEAR = new Date().getFullYear();
+
         function populateYearDropdown() {
             const select = document.getElementById('yearSelect');
-            for (let year = 2026; year >= 1977; year--) {
+            for (let year = CURRENT_YEAR; year >= 1977; year--) {
                 const opt = document.createElement('option');
                 opt.value = year; opt.textContent = year;
                 select.appendChild(opt);
@@ -2572,7 +2576,7 @@
 
         populateYearDropdown();
         document.getElementById('yearSelect').addEventListener('change', e => loadGames(e.target.value));
-        loadGames(2026);
+        loadGames(CURRENT_YEAR);
     </script>
 </body>
 </html>
