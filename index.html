@@ -46,7 +46,7 @@
         <footer>
             Built by noiseredux &nbsp;·&nbsp; Data powered by IGDB <br>
             A personal index for Sony, Nintendo, and Apple collectors — through the lens of a lifelong fanboy. <br>
-            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 11.2.4</span>
+            <span style="font-size:0.7rem; letter-spacing:0.2em; opacity:0.7;">Version 12.0.0</span>
         </footer>
     </div>
 
@@ -108,8 +108,17 @@
         // than any other allowed platform, and Apple II / MSX / Classic Mac already cover the
         // early-computer ground. The Atari Games / Tengen / Psyclapse entries on the Sony
         // lists stay (they still apply to those companies' games on allowed platforms).
-        const ALLOWED_PLATFORMS = [75, 14, 39, 18, 99, 19, 58, 4, 21, 5, 41, 130, 508, 33, 22, 24, 20, 37, 27, 53, 59, 68, 117, 78, 57, 123, 87, 7, 8, 9, 48, 167, 165, 38, 46, 51, 77, 121, 306, 86, 150, 29, 30, 64, 35, 3, 67, 70, 473, 309, 84, 128];
-        const PLATFORM_NAMES = { 75: 'A2', 14: 'Mac', 39: 'iOS', 18: 'NES', 99: 'FC', 19: 'SNES', 58: 'SFC', 4: 'N64', 21: 'GC', 5: 'Wii', 41: 'WiiU', 130: 'NS', 508: 'NS2', 33: 'GB', 22: 'GBC', 24: 'GBA', 20: 'DS', 37: '3DS', 27: 'MSX', 53: 'MSX2', 59: '2600', 68: 'CV', 117: 'CDi', 78: 'SCD', 57: 'WS', 123: 'WSC', 87: 'VB', 7: 'PS1', 8: 'PS2', 9: 'PS3', 48: 'PS4', 167: 'PS5', 165: 'PSVR', 38: 'PSP', 46: 'PSV', 51: 'FDS', 77: 'X1', 121: 'X68k', 306: 'SV', 86: 'TG16', 150: 'TGCD', 29: 'SG', 30: '32X', 64: 'SMS', 35: 'GG', 3: 'LNX', 67: 'INT', 70: 'VTX', 473: '2001', 309: 'EC', 84: 'SG1000', 128: 'SGX', 6: 'STM' };
+        // v12.0.0: REINSTATED Polymega (509, PM) and the platforms it plays that v10.3.0 removed:
+        // Sega Saturn (32, SAT), Neo Geo CD (136, NGCD) and Atari 7800 (60, 7800); SG-1000 stays
+        // (84), now labelled SG1K. Together with Master System/Mark III (64) and SuperGrafx (128)
+        // that is the Polymega set. NOTE: IGDB has no separate platform for the Sega Mark III (it
+        // is a "version" of Master System/Mark III, id 64, so Mark III games already arrive as
+        // SMS) or for the SC-3000 (its games are filed under SG-1000, id 84); there are no IDs
+        // to add for MK3 or SC3K. If IGDB ever splits them out, add the ID to ALLOWED_PLATFORMS
+        // and a label to PLATFORM_NAMES. The Polymega placement floor is back too (see
+        // POLYMEGA_FLOOR_ENABLED).
+        const ALLOWED_PLATFORMS = [75, 14, 39, 18, 99, 19, 58, 4, 21, 5, 41, 130, 508, 33, 22, 24, 20, 37, 27, 53, 59, 68, 117, 78, 57, 123, 87, 7, 8, 9, 48, 167, 165, 38, 46, 51, 77, 121, 306, 86, 150, 29, 30, 64, 35, 3, 67, 70, 473, 309, 84, 128, 509, 32, 136, 60];
+        const PLATFORM_NAMES = { 75: 'A2', 14: 'Mac', 39: 'iOS', 18: 'NES', 99: 'FC', 19: 'SNES', 58: 'SFC', 4: 'N64', 21: 'GC', 5: 'Wii', 41: 'WiiU', 130: 'NS', 508: 'NS2', 33: 'GB', 22: 'GBC', 24: 'GBA', 20: 'DS', 37: '3DS', 27: 'MSX', 53: 'MSX2', 59: '2600', 68: 'CV', 117: 'CDi', 78: 'SCD', 57: 'WS', 123: 'WSC', 87: 'VB', 7: 'PS1', 8: 'PS2', 9: 'PS3', 48: 'PS4', 167: 'PS5', 165: 'PSVR', 38: 'PSP', 46: 'PSV', 51: 'FDS', 77: 'X1', 121: 'X68k', 306: 'SV', 86: 'TG16', 150: 'TGCD', 29: 'SG', 30: '32X', 64: 'SMS', 35: 'GG', 3: 'LNX', 67: 'INT', 70: 'VTX', 473: '2001', 309: 'EC', 84: 'SG1K', 128: 'SGX', 509: 'PM', 32: 'SAT', 136: 'NGCD', 60: '7800', 6: 'STM' };
 
         // --- Scoring constants ---
         const GENRE_SPORT_ID = 14;
@@ -288,6 +297,25 @@
         const EVERCADE_STAGGER_SPACING = 3;
         function isEvercadeTitle(game) {
             return !!(game.platforms && game.platforms.includes(EVERCADE_PLATFORM_ID));
+        }
+
+        // v12.0.0 TEST: POLYMEGA placement floor, reinstated (removed in v10.3.0). Same
+        // mechanics as Evercade (liftPlatformTitles): Polymega titles with little or no
+        // engagement are admitted after scoring, outside the percentile pool, and staggered down
+        // the list starting just below POLYMEGA_TARGET_RANK. Ordering inside the lift: rated
+        // games higher (engagement, then critic score), otherwise NEWEST release date first, then
+        // name. Only the Polymega platform itself (509) is lifted; games on its module platforms
+        // (Saturn, Neo Geo CD, 7800, ...) are ordinary games and rank on their own merits.
+        // Placed after the Evercade floor and a little lower (first slot #12, every 3rd place,
+        // vs Evercade's #8) so the two don't fight over the same slots. Needs backend v5.11.0+
+        // so zero-engagement Polymega entries are fetched at all.
+        const POLYMEGA_PLATFORM_ID = 509;
+        const POLYMEGA_FLOOR_ENABLED = true;
+        const POLYMEGA_GUARANTEED_COUNT = Infinity;
+        const POLYMEGA_TARGET_RANK = 11;
+        const POLYMEGA_STAGGER_SPACING = 3;
+        function isPolymegaTitle(game) {
+            return !!(game.platforms && game.platforms.includes(POLYMEGA_PLATFORM_ID));
         }
 
         // v9.15.0: the Evercade lift, extracted so the same lift logic can be reused
@@ -2414,6 +2442,11 @@
                 ? filtered.filter(game => game.hype_score_raw <= 0 && isEvercadeTitle(game))
                 : [];
 
+            // v12.0.0: same for zero-engagement Polymega games (see POLYMEGA_FLOOR_ENABLED).
+            const polymegaCandidates = POLYMEGA_FLOOR_ENABLED
+                ? filtered.filter(game => game.hype_score_raw <= 0 && isPolymegaTitle(game))
+                : [];
+
             filtered = filtered.filter(game => game.hype_score_raw > 0);
 
 
@@ -2469,6 +2502,15 @@
                     label: 'Evercade', isTitle: isEvercadeTitle, candidates: evercadeCandidates,
                     targetRank: EVERCADE_TARGET_RANK, spacing: EVERCADE_STAGGER_SPACING,
                     guaranteedCount: EVERCADE_GUARANTEED_COUNT
+                });
+            }
+
+            // v12.0.0: Polymega visibility floor (see POLYMEGA_FLOOR_ENABLED).
+            if (POLYMEGA_FLOOR_ENABLED) {
+                filtered = liftPlatformTitles(filtered, {
+                    label: 'Polymega', isTitle: isPolymegaTitle, candidates: polymegaCandidates,
+                    targetRank: POLYMEGA_TARGET_RANK, spacing: POLYMEGA_STAGGER_SPACING,
+                    guaranteedCount: POLYMEGA_GUARANTEED_COUNT
                 });
             }
 
